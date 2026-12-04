@@ -1,4 +1,4 @@
-const cron = require('node-cron');
+﻿const cron = require('node-cron');
 const axios = require('axios');
 const { HttpsProxyAgent } = require('https-proxy-agent');
 
@@ -67,7 +67,7 @@ async function procesarAlerta(config, agent, options = { enviarTelegram: true })
           page: page, rows: 100,
           payTypes: queryPayTypes,
           countries: ['PA', 'VE'],
-          publisherType: null,
+          publisherType: "merchant",
           asset: 'USDT', fiat: config.fiat || 'USD',
           tradeType: config.trade_type
         }, { httpsAgent: agent, timeout: 15000, family: 4 });
@@ -157,10 +157,10 @@ async function procesarAlerta(config, agent, options = { enviarTelegram: true })
     if (options.enviarTelegram && TELEGRAM_TOKEN && TELEGRAM_CHAT_ID) {
       const decimals = (config.fiat === 'VES') ? 2 : 3;
       const sym = (config.fiat === 'VES') ? 'Bs ' : '$';
-      const emoji = config.trade_type === 'BUY' ? '🟢' : '🔵';
+      const emoji = config.trade_type === 'BUY' ? 'ðŸŸ¢' : 'ðŸ”µ';
       let mensaje = `${emoji} ALERTA P2P (${escapeHtml(config.banco)} - ${config.trade_type === 'BUY' ? 'COMPRA' : 'VENTA'}) ${emoji}\n`;
-      mensaje += `📊 Rango: ${sym}${config.precio_min} - ${sym}${config.precio_max} (Monto: ${sym}${config.monto})\n\n`;
-      mensaje += `📈 Top ${top7.length} en tu rango:\n\n`;
+      mensaje += `ðŸ“Š Rango: ${sym}${config.precio_min} - ${sym}${config.precio_max} (Monto: ${sym}${config.monto})\n\n`;
+      mensaje += `ðŸ“ˆ Top ${top7.length} en tu rango:\n\n`;
 
       top7.forEach((ad, i) => {
         const price = parseFloat(ad.adv.price).toFixed(decimals);
@@ -170,9 +170,9 @@ async function procesarAlerta(config, agent, options = { enviarTelegram: true })
 
       if (miPuestoIdx !== -1) {
         const miPrecio = parseFloat(filtrados[miPuestoIdx].adv.price).toFixed(decimals);
-        mensaje += `\n📍 Tu anuncio (${MY_NICKNAME}) está en el puesto #${miPuestoIdx + 1} a ${sym}${miPrecio}.`;
+        mensaje += `\nðŸ“ Tu anuncio (${MY_NICKNAME}) estÃ¡ en el puesto #${miPuestoIdx + 1} a ${sym}${miPrecio}.`;
       } else {
-        mensaje += `\n⚠️ Tu anuncio (${MY_NICKNAME}) no está en este rango de precio.`;
+        mensaje += `\nâš ï¸ Tu anuncio (${MY_NICKNAME}) no estÃ¡ en este rango de precio.`;
       }
 
       try {
@@ -221,7 +221,7 @@ async function enviarAnunciosTelegram(options = { enviarTelegram: true }) {
       }
     }
 
-    console.log(`[ADS BOT] Ejecución completada. Alertas procesadas: ${escaneados}`);
+    console.log(`[ADS BOT] EjecuciÃ³n completada. Alertas procesadas: ${escaneados}`);
     return { ok: true, escaneados };
   } catch (error) {
     console.error('[ADS BOT] Error general:', error.message);
@@ -235,3 +235,4 @@ cron.schedule('0 6-22/2 * * *', () => {
 }, { scheduled: true, timezone: 'America/Caracas' });
 
 module.exports = { enviarAnunciosTelegram };
+
