@@ -6,6 +6,11 @@ const TELEGRAM_CHAT_ID = process.env.TELEGRAM_CHAT_ID;
 const WORKER_URL = 'https://p2p-api.derwinsan1.workers.dev';
 const BRIDGE_TOKEN = process.env.BRIDGE_TOKEN;
 
+function formatUsd(val) {
+  const num = Number(val || 0);
+  return num < 0 ? `-$${Math.abs(num).toFixed(2)}` : `$${num.toFixed(2)}`;
+}
+
 function fetchJson(url, headers = {}) {
   return new Promise((resolve, reject) => {
     https.get(url, { headers }, (res) => {
@@ -71,21 +76,23 @@ async function enviarResumenDiario() {
 
       if (json.fifo_cerrado) {
         const bruta = Number(resUsd.ganancia_bruta_fifo || 0);
-        const fees = Number(resUsd.comisiones_binance || 0);
+        const feesTotales = Number(resUsd.comisiones_binance || 0);
         const opex = Number(resUsd.opex_diario_prorrateado || 0);
         const neta = Number(resUsd.utilidad_neta_dia || 0);
+        const feesLotesCerrados = Math.max(0, bruta - opex - neta);
 
-        mensaje += '<b>Balance FIFO (Cerrado):</b>\n';
-        mensaje += `- Ganancia Bruta: $${bruta.toFixed(2)}\n`;
-        mensaje += `- Comisiones Binance: -$${fees.toFixed(2)}\n`;
-        mensaje += `- OPEX Diario: -$${opex.toFixed(2)}\n`;
+        mensaje += '<b>Balance FIFO (Lotes Cerrados):</b>\n';
+        mensaje += `- Ganancia Bruta FIFO: ${formatUsd(bruta)}\n`;
+        mensaje += `- Comisiones Lotes Cerrados: -${formatUsd(feesLotesCerrados)}\n`;
+        mensaje += `- OPEX Diario: -${formatUsd(opex)}\n`;
         mensaje += '---------------------------\n';
-        mensaje += `<b>Utilidad Neta del Dia: $${neta.toFixed(2)}</b>`;
+        mensaje += `<b>Utilidad Neta Realizada: ${formatUsd(neta)}</b>\n\n`;
+        mensaje += `<i>(Comisiones totales pagadas hoy incl. inventario abierto: -${formatUsd(feesTotales)})</i>`;
       } else {
         const fees = Number(resUsd.comisiones_binance || 0);
         mensaje += '<b>Balance FIFO:</b> Pendiente de cierre\n';
-        mensaje += `- Comisiones acumuladas: -$${fees.toFixed(2)}\n`;
-        mensaje += '<i>Ejecuta el cierre FIFO en el portal para calcular la utilidad neta.</i>';
+        mensaje += `- Comisiones acumuladas hoy: -${formatUsd(fees)}\n`;
+        mensaje += '<i>Ejecuta el cierre FIFO en el portal al liquidar el lote para calcular la utilidad neta.</i>';
       }
     }
 
