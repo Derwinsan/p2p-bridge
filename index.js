@@ -29,6 +29,18 @@ const server = http.createServer(async (req, res) => {
     return res.end(JSON.stringify({ status: 'ok', ts: Date.now() }));
   }
 
+  // 2B. Escaneo silencioso Radar Web (sin spam a Telegram)
+  if (req.url === '/radar-scan' && (req.method === 'POST' || req.method === 'GET')) {
+    try {
+      const result = await enviarAnunciosTelegram({ enviarTelegram: false });
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      return res.end(JSON.stringify({ status: 'ok', ...result }));
+    } catch (e) {
+      res.writeHead(500, { 'Content-Type': 'application/json' });
+      return res.end(JSON.stringify({ error: e.message }));
+    }
+  }
+
   // 2. Test Bot de Anuncios
   if (req.url === '/test-ads' && req.method === 'GET') {
     try {
