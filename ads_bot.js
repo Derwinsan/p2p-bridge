@@ -1,4 +1,4 @@
-﻿const cron = require('node-cron');
+const cron = require('node-cron');
 const axios = require('axios');
 const { HttpsProxyAgent } = require('https-proxy-agent');
 
@@ -157,10 +157,10 @@ async function procesarAlerta(config, agent, options = { enviarTelegram: true })
     if (options.enviarTelegram && TELEGRAM_TOKEN && TELEGRAM_CHAT_ID) {
       const decimals = (config.fiat === 'VES') ? 2 : 3;
       const sym = (config.fiat === 'VES') ? 'Bs ' : '$';
-      const emoji = config.trade_type === 'BUY' ? 'ðŸŸ¢' : 'ðŸ”µ';
-      let mensaje = `${emoji} ALERTA P2P (${escapeHtml(config.banco)} - ${config.trade_type === 'BUY' ? 'COMPRA' : 'VENTA'}) ${emoji}\n`;
-      mensaje += `ðŸ“Š Rango: ${sym}${config.precio_min} - ${sym}${config.precio_max} (Monto: ${sym}${config.monto})\n\n`;
-      mensaje += `ðŸ“ˆ Top ${top7.length} en tu rango:\n\n`;
+      const tipoLabel = config.trade_type === 'BUY' ? 'COMPRA' : 'VENTA';
+      let mensaje = `<b>ALERTA P2P (${escapeHtml(config.banco)} - ${tipoLabel})</b>\n`;
+      mensaje += `Rango: ${sym}${config.precio_min} - ${sym}${config.precio_max} (Monto: ${sym}${config.monto})\n\n`;
+      mensaje += `Top ${top7.length} en tu rango:\n\n`;
 
       top7.forEach((ad, i) => {
         const price = parseFloat(ad.adv.price).toFixed(decimals);
@@ -170,9 +170,9 @@ async function procesarAlerta(config, agent, options = { enviarTelegram: true })
 
       if (miPuestoIdx !== -1) {
         const miPrecio = parseFloat(filtrados[miPuestoIdx].adv.price).toFixed(decimals);
-        mensaje += `\nðŸ“ Tu anuncio (${MY_NICKNAME}) estÃ¡ en el puesto #${miPuestoIdx + 1} a ${sym}${miPrecio}.`;
+        mensaje += `\nTu anuncio (${MY_NICKNAME}) esta en el puesto #${miPuestoIdx + 1} a ${sym}${miPrecio}.`;
       } else {
-        mensaje += `\nâš ï¸ Tu anuncio (${MY_NICKNAME}) no estÃ¡ en este rango de precio.`;
+        mensaje += `\nALERTA: Tu anuncio (${MY_NICKNAME}) no esta en este rango de precio.`;
       }
 
       try {
