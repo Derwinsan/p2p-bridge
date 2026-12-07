@@ -67,7 +67,7 @@ async function procesarAlerta(config, agent, options = { enviarTelegram: true })
         const res = await axios.post('https://p2p.binance.com/bapi/c2c/v2/friendly/c2c/adv/search', {
           page: page, rows: 100,
           payTypes: queryPayTypes,
-          countries: ['PA', 'VE'],
+          countries: (config.fiat || 'USD').toUpperCase() === 'VES' ? [] : ['PA', 'VE'],
           publisherType: "merchant",
           asset: 'USDT', fiat: config.fiat || 'USD',
           tradeType: config.trade_type
