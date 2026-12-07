@@ -101,46 +101,60 @@ async function procesarAlerta(config, agent, options = { enviarTelegram: true })
     const minPrice = parseFloat(config.precio_min) || 0;
     const maxPrice = parseFloat(config.precio_max) || 999999;
     const montoUsuario = parseFloat(config.monto) || 10;
+    const fiat = (config.fiat || 'USD').toUpperCase();
+    const topLimit = fiat === 'VES' ? 15 : 7;
 
-    let filtrados = data.filter(a => {
+    const esMiAnuncio = (a) =>
+      String(a.advertiser?.userNo || '') === MY_USER_NO ||
+      String(a.advertiser?.nickName || '').trim() === MY_NICKNAME;
+
+    // 1. Filtra por monto y ordena como Binance: COMPRA (ASC) / VENTA (DESC)
+    const libroPorMonto = data
+      .filter(a => {
+        const minTrans = parseFloat(a.adv.minSingleTransAmount) || 0;
+        const maxTrans = parseFloat(a.adv.maxSingleTransAmount) || 999999999;
+        return montoUsuario >= minTrans && montoUsuario <= maxTrans;
+      })
+      .sort((a, b) => {
+        if (config.trade_type === 'BUY') {
+          return parseFloat(a.adv.price) - parseFloat(b.adv.price);
+        }
+        return parseFloat(b.adv.price) - parseFloat(a.adv.price);
+      });
+
+    // 2. Filtra por rango de precio configurado en la alerta
+    const filtrados = libroPorMonto.filter(a => {
       const price = parseFloat(a.adv.price) || 0;
-      const minTrans = parseFloat(a.adv.minSingleTransAmount) || 0;
-      const maxTrans = parseFloat(a.adv.maxSingleTransAmount) || 999999999;
-      return price >= minPrice && price <= maxPrice && montoUsuario >= minTrans && montoUsuario <= maxTrans;
+      return price >= minPrice && price <= maxPrice;
     });
 
-    if (config.trade_type === 'BUY') {
-      filtrados.sort((a, b) => parseFloat(a.adv.price) - parseFloat(b.adv.price));
-    } else {
-      filtrados.sort((a, b) => parseFloat(b.adv.price) - parseFloat(a.adv.price));
-    }
+    const miPuestoIdx = filtrados.findIndex(esMiAnuncio);
+    const miPuestoLibroIdx = libroPorMonto.findIndex(esMiAnuncio);
+    const miAdRef = miPuestoIdx !== -1
+      ? filtrados[miPuestoIdx]
+      : (miPuestoLibroIdx !== -1 ? libroPorMonto[miPuestoLibroIdx] : null);
 
-    const MY_NICKNAME = 'Inversiones-DJS';
-    const miPuestoIdx = filtrados.findIndex(a =>
-      String(a.advertiser.userNo || '') === MY_USER_NO ||
-      String(a.advertiser.nickName || '').trim() === MY_NICKNAME
-    );
-
-    const top7 = filtrados.slice(0, 7);
-    const topFormatted = top7.map((ad, idx) => ({
+    const topSlice = filtrados.slice(0, topLimit);
+    const topFormatted = topSlice.map((ad, idx) => ({
       puesto: idx + 1,
       price: parseFloat(ad.adv.price),
       merchant: ad.advertiser.nickName,
       surplus: parseFloat(ad.adv.surplusAmount || 0),
       min: parseFloat(ad.adv.minSingleTransAmount || 0),
       max: parseFloat(ad.adv.maxSingleTransAmount || 0),
-      es_mio: String(ad.advertiser.userNo || '') === MY_USER_NO || String(ad.advertiser.nickName || '').trim() === MY_NICKNAME
+      es_mio: esMiAnuncio(ad)
     }));
 
     const snapshotPayload = {
       banco: config.banco,
       trade_type: config.trade_type,
-      fiat: config.fiat || 'USD',
+      fiat,
       precio_min: minPrice,
       precio_max: maxPrice,
       monto: montoUsuario,
       mi_puesto: miPuestoIdx !== -1 ? miPuestoIdx + 1 : null,
-      mi_precio: miPuestoIdx !== -1 ? parseFloat(filtrados[miPuestoIdx].adv.price) : null,
+      mi_puesto_libro: miPuestoLibroIdx !== -1 ? miPuestoLibroIdx + 1 : null,
+      mi_precio: miAdRef ? parseFloat(miAdRef.adv.price) : null,
       lider_precio: topFormatted.length > 0 ? topFormatted[0].price : null,
       lider_merchant: topFormatted.length > 0 ? topFormatted[0].merchant : null,
       total_en_rango: filtrados.length,
@@ -150,19 +164,18 @@ async function procesarAlerta(config, agent, options = { enviarTelegram: true })
     await guardarSnapshotRadar(snapshotPayload);
 
     if (filtrados.length === 0) {
-      console.log(`[ADS BOT] Sin anuncios en rango (${config.precio_min} - ${config.precio_max}) para ${config.banco}.`);
+      console.log('[ADS BOT] Sin anuncios en rango (' + config.precio_min + ' - ' + config.precio_max + ') para ' + config.banco + ' (' + fiat + ').');
       return snapshotPayload;
     }
-
     if (options.enviarTelegram && TELEGRAM_TOKEN && TELEGRAM_CHAT_ID) {
-      const decimals = (config.fiat === 'VES') ? 2 : 3;
-      const sym = (config.fiat === 'VES') ? 'Bs ' : '$';
+      const decimals = (fiat === 'VES') ? 2 : 3;
+      const sym = (fiat === 'VES') ? 'Bs ' : '$';
       const tipoLabel = config.trade_type === 'BUY' ? 'COMPRA' : 'VENTA';
       let mensaje = `<b>ALERTA P2P (${escapeHtml(config.banco)} - ${tipoLabel})</b>\n`;
       mensaje += `Rango: ${sym}${config.precio_min} - ${sym}${config.precio_max} (Monto: ${sym}${config.monto})\n\n`;
-      mensaje += `Top ${top7.length} en tu rango:\n\n`;
+      mensaje += `Top ${topSlice.length} en tu rango:\n\n`;
 
-      top7.forEach((ad, i) => {
+      topSlice.forEach((ad, i) => {
         const price = parseFloat(ad.adv.price).toFixed(decimals);
         const merchant = escapeHtml(ad.advertiser.nickName);
         mensaje += `${i + 1}. ${sym}${price} | ${merchant}\n`;
