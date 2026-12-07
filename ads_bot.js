@@ -109,12 +109,13 @@ async function procesarAlerta(config, agent, options = { enviarTelegram: true })
       String(a.advertiser?.userNo || '') === MY_USER_NO ||
       String(a.advertiser?.nickName || '').trim() === MY_NICKNAME;
 
-    // 1. Filtra por monto y ordena como Binance: COMPRA (ASC) / VENTA (DESC)
+    // 1. Filtra por monto (en VES no descarta por minTrans) y ordena como Binance
     const libroPorMonto = data
       .filter(a => {
         const minTrans = parseFloat(a.adv.minSingleTransAmount) || 0;
         const maxTrans = parseFloat(a.adv.maxSingleTransAmount) || 999999999;
-        return montoUsuario >= minTrans && montoUsuario <= maxTrans;
+        const cumpleMin = fiat === 'VES' ? true : montoUsuario >= minTrans;
+        return cumpleMin && montoUsuario <= maxTrans;
       })
       .sort((a, b) => {
         if (config.trade_type === 'BUY') {
