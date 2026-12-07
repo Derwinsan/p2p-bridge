@@ -57,21 +57,27 @@ async function procesarAlerta(config, agent, options = { enviarTelegram: true })
   if (!config.activo) return null;
 
   const isWally = getBinancePayMethod(config.banco).toLowerCase().includes('wally');
+  const montoQuery = parseFloat(config.monto) || 10;
   const pagesToFetch = isWally ? 5 : 2;
 
   const fetchPage = async (page) => {
     for (let attempt = 1; attempt <= 3; attempt++) {
       try {
         const queryPayTypes = isWally ? [] : [getBinancePayMethod(config.banco)];
-
-        const res = await axios.post('https://p2p.binance.com/bapi/c2c/v2/friendly/c2c/adv/search', {
+        const isVes = (config.fiat || 'USD').toUpperCase() === 'VES';
+        const requestBody = {
           page: page, rows: 100,
           payTypes: queryPayTypes,
-          countries: (config.fiat || 'USD').toUpperCase() === 'VES' ? [] : ['PA', 'VE'],
+          countries: isVes ? [] : ['PA', 'VE'],
           publisherType: "merchant",
           asset: 'USDT', fiat: config.fiat || 'USD',
           tradeType: config.trade_type
-        }, { httpsAgent: agent, timeout: 15000, family: 4 });
+        };
+        if (isVes) {
+          requestBody.transAmount = montoQuery;
+        }
+
+        const res = await axios.post('https://p2p.binance.com/bapi/c2c/v2/friendly/c2c/adv/search', requestBody, { httpsAgent: agent, timeout: 15000, family: 4 });
 
         let finalAds = res.data && res.data.data ? res.data.data : [];
 
