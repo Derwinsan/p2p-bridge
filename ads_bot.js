@@ -8,6 +8,7 @@ const PROXY_USER = process.env.PROXY_USER;
 const PROXY_PASS = process.env.PROXY_PASS;
 const PROXY_URL = process.env.PROXY_URL;
 const MY_USER_NO = String(process.env.MY_USER_NO || '319538093');
+const MY_NICKNAME = String(process.env.MY_NICKNAME || 'Inversiones-DJS');
 const P2P_API_URL = 'https://p2p-api.derwinsan1.workers.dev';
 
 async function obtenerConfigs() {
