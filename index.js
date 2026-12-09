@@ -155,7 +155,7 @@ if (req.url.startsWith('/api/binance/klines')) {
           headers['X-MBX-APIKEY'] = data.apiKey;
         }
 
-        let rawProxy = (process.env.BINANCE_PROXY_URL || process.env.PROXY_URL || "").trim(); if (!rawProxy) throw new Error("Falta BINANCE_PROXY_URL o PROXY_URL en entorno"); if (!rawProxy.startsWith("http")) { const p = rawProxy.split(":"); rawProxy = p.length === 4 ? `http://${p[2]}:${p[3]}@${p[0]}:${p[1]}` : `http://${rawProxy}`; } const proxyUrl = rawProxy;
+        const pHost = (process.env.PROXY_URL || "").trim(); const pUser = (process.env.PROXY_USER || "").trim(); const pPass = (process.env.PROXY_PASS || "").trim(); const proxyUrl = process.env.BINANCE_PROXY_URL ? process.env.BINANCE_PROXY_URL.trim() : (pUser && pPass && pHost ? `http://${pUser}:${pPass}@${pHost}` : ""); if (!proxyUrl) throw new Error("Faltan PROXY_URL/PROXY_USER/PROXY_PASS en Render");
         let bResStatus = 502;
         let rawText = "";
 
