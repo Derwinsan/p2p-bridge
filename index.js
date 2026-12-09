@@ -1,4 +1,4 @@
-﻿const { getPrecios, getKlines, getMyTrades } = require('./binance_proxy');
+const { getPrecios, getKlines, getMyTrades } = require('./binance_proxy');
 const http = require('http');
 const axios = require('axios');
 const { HttpsProxyAgent } = require('https-proxy-agent');
@@ -78,7 +78,7 @@ const server = http.createServer(async (req, res) => {
   }
 
   // 5. Klines
-      // NUEVO: Endpoint de Sincronización con el Worker
+      // NUEVO: Endpoint de Sincronizaci�n con el Worker
   if (req.url === '/api/sync' && req.method === 'POST') {
     (async () => {
       try {
@@ -155,7 +155,7 @@ if (req.url.startsWith('/api/binance/klines')) {
           headers['X-MBX-APIKEY'] = data.apiKey;
         }
 
-        const proxyUrl = process.env.BINANCE_PROXY_URL || "http://h8sU6CY4mnWrK8y:QyNuot5TdcGVXBW@51.146.17.165:46502";
+        const proxyUrl = process.env.BINANCE_PROXY_URL || "http://sKIyeHiBwwBOwd5:iizksMD0Vk4nfii@51.146.17.99:47301";
         let bResStatus = 502;
         let rawText = "";
 
